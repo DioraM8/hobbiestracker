@@ -1,279 +1,494 @@
-import React, { useState, useEffect } from ‘react’;
-import { Plus, Trash2, Star, Clock, Calendar, Edit2, Save, X } from ‘lucide-react’;
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Hobby Journal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-const HobbyTracker = () => {
-const [activeTab, setActiveTab] = useState(‘movies’);
-const [entries, setEntries] = useState({});
-const [editingId, setEditingId] = useState(null);
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(to bottom right, #FFF5EE, #ffffff, #f5f5f0);
+            min-height: 100vh;
+            padding: 24px;
+        }
 
-// Load data on mount
-useEffect(() => {
-const saved = localStorage.getItem(‘hobbyTrackerData’);
-if (saved) {
-setEntries(JSON.parse(saved));
-}
-}, []);
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
 
-// Save data whenever entries change
-useEffect(() => {
-localStorage.setItem(‘hobbyTrackerData’, JSON.stringify(entries));
-}, [entries]);
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
 
-const hobbies = {
-movies: { name: ‘Movies’, fields: [‘title’, ‘rating’, ‘review’], icon: ‘🎬’ },
-music: { name: ‘Music’, fields: [‘genre’, ‘artist’, ‘rating’], icon: ‘🎵’ },
-youtube: { name: ‘YouTube’, fields: [‘videoType’, ‘creator’, ‘notes’], icon: ‘📺’ },
-languages: { name: ‘Languages’, fields: [‘language’, ‘difficulty’, ‘notes’], icon: ‘🌍’ },
-baking: { name: ‘Baking’, fields: [‘recipeName’, ‘rating’, ‘recipe’], icon: ‘🧁’ },
-cooking: { name: ‘Cooking’, fields: [‘dishName’, ‘country’, ‘rating’, ‘recipe’], icon: ‘🍳’ },
-other: { name: ‘Other Hobbies’, fields: [‘activityName’, ‘notes’], icon: ‘✨’ }
-};
+        .header h1 {
+            font-family: Georgia, serif;
+            font-size: 2.5rem;
+            color: #292524;
+            margin-bottom: 8px;
+        }
 
-const addEntry = (hobby) => {
-const newEntry = {
-id: Date.now(),
-date: new Date().toISOString().split(‘T’)[0],
-time: ‘’,
-…Object.fromEntries(hobbies[hobby].fields.map(f => [f, ‘’]))
-};
+        .header p {
+            color: #57534e;
+            font-size: 1rem;
+        }
 
-```
-setEntries(prev => ({
-  ...prev,
-  [hobby]: [...(prev[hobby] || []), newEntry]
-}));
-setEditingId(newEntry.id);
-```
+        .tabs {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 2px solid #e7e5e4;
+            margin-bottom: 24px;
+            overflow-x: auto;
+            display: flex;
+        }
 
-};
+        .tab {
+            padding: 16px 24px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: 500;
+            color: #57534e;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s;
+            border-bottom: 4px solid transparent;
+        }
 
-const updateEntry = (hobby, id, field, value) => {
-setEntries(prev => ({
-…prev,
-[hobby]: prev[hobby].map(e => e.id === id ? { …e, [field]: value } : e)
-}));
-};
+        .tab:hover {
+            background: #FFF5EE;
+        }
 
-const deleteEntry = (hobby, id) => {
-setEntries(prev => ({
-…prev,
-[hobby]: prev[hobby].filter(e => e.id !== id)
-}));
-};
+        .tab.active {
+            background: linear-gradient(to right, #ffe4e6, #fef3c7);
+            color: #292524;
+            border-bottom-color: #fb7185;
+        }
 
-const StarRating = ({ rating, onChange, readonly = false }) => {
-return (
-<div className="flex gap-1">
-{[1, 2, 3, 4, 5].map(star => (
-<Star
-key={star}
-size={20}
-className={`cursor-pointer transition-all ${star <= rating ? 'fill-amber-400 text-amber-400' : 'text-stone-300'}`}
-onClick={() => !readonly && onChange(star)}
-/>
-))}
-</div>
-);
-};
+        .tab-icon {
+            font-size: 1.25rem;
+        }
 
-const renderField = (hobby, entry, field, isEditing) => {
-const value = entry[field] || ‘’;
+        .add-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(to right, #fb7185, #fbbf24);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
 
-```
-if (field === 'rating' || field === 'difficulty') {
-  return (
-    <StarRating 
-      rating={value} 
-      onChange={(val) => updateEntry(hobby, entry.id, field, val)}
-      readonly={!isEditing}
-    />
-  );
-}
+        .add-btn:hover {
+            background: linear-gradient(to right, #f43f5e, #f59e0b);
+            box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+        }
 
-if (field === 'review' || field === 'recipe' || field === 'notes') {
-  return isEditing ? (
-    <textarea
-      value={value}
-      onChange={(e) => updateEntry(hobby, entry.id, field, e.target.value)}
-      className="w-full px-4 py-3 bg-white border-2 border-stone-200 rounded-xl focus:ring-2 focus:ring-rose-300 focus:border-rose-300 outline-none transition-all"
-      rows={3}
-      placeholder={`Enter ${field}...`}
-    />
-  ) : (
-    <p className="text-stone-700 whitespace-pre-wrap leading-relaxed">{value || '-'}</p>
-  );
-}
+        .entries {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
 
-return isEditing ? (
-  <input
-    type="text"
-    value={value}
-    onChange={(e) => updateEntry(hobby, entry.id, field, e.target.value)}
-    className="w-full px-4 py-3 bg-white border-2 border-stone-200 rounded-xl focus:ring-2 focus:ring-rose-300 focus:border-rose-300 outline-none transition-all"
-    placeholder={`Enter ${field}...`}
-  />
-) : (
-  <p className="text-stone-700">{value || '-'}</p>
-);
-```
+        .entry-card {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            border: 2px solid #e7e5e4;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
 
-};
+        .entry-card:hover {
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
 
-const EntryCard = ({ hobby, entry }) => {
-const isEditing = editingId === entry.id;
-const hobbyConfig = hobbies[hobby];
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
 
-```
-return (
-  <div className="bg-white p-6 rounded-2xl shadow-sm border-2 border-stone-200 mb-4 hover:shadow-md transition-all">
-    <div className="flex justify-between items-start mb-4">
-      <div className="flex gap-4 text-sm text-stone-600">
-        <div className="flex items-center gap-2 bg-seashell px-3 py-1.5 rounded-full">
-          <Calendar size={16} />
-          {isEditing ? (
-            <input
-              type="date"
-              value={entry.date}
-              onChange={(e) => updateEntry(hobby, entry.id, 'date', e.target.value)}
-              className="px-2 py-1 bg-white border-2 border-stone-200 rounded-lg focus:ring-2 focus:ring-rose-300 outline-none"
-            />
-          ) : (
-            <span>{entry.date}</span>
-          )}
+        .entry-meta {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            background: #FFF5EE;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            color: #57534e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .entry-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            padding: 8px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            border-radius: 50%;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-btn:hover {
+            background: #f5f5f4;
+        }
+
+        .icon-btn.edit { color: #57534e; }
+        .icon-btn.delete { color: #f43f5e; }
+        .icon-btn.save { color: #10b981; }
+        .icon-btn.cancel { color: #f43f5e; }
+
+        .field {
+            margin-bottom: 16px;
+        }
+
+        .field-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #292524;
+            margin-bottom: 8px;
+            display: block;
+            text-transform: capitalize;
+        }
+
+        .field-input, .field-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e7e5e4;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        .field-input:focus, .field-textarea:focus {
+            outline: none;
+            border-color: #fda4af;
+            box-shadow: 0 0 0 3px rgba(253, 164, 175, 0.2);
+        }
+
+        .field-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .field-value {
+            color: #44403c;
+            line-height: 1.6;
+        }
+
+        .star-rating {
+            display: flex;
+            gap: 4px;
+        }
+
+        .star {
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.25rem;
+        }
+
+        .star.filled {
+            color: #fbbf24;
+        }
+
+        .star.empty {
+            color: #d6d3d1;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 64px 24px;
+            background: white;
+            border-radius: 16px;
+            border: 2px dashed #d6d3d1;
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+
+        .empty-text {
+            color: #78716c;
+            font-size: 1.125rem;
+            margin-bottom: 8px;
+        }
+
+        .empty-subtext {
+            color: #a8a29e;
+            font-size: 0.875rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .tab {
+                padding: 12px 16px;
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>My Hobby Journal</h1>
+            <p>Track your passions, one moment at a time</p>
         </div>
-        <div className="flex items-center gap-2 bg-seashell px-3 py-1.5 rounded-full">
-          <Clock size={16} />
-          {isEditing ? (
-            <input
-              type="text"
-              value={entry.time}
-              onChange={(e) => updateEntry(hobby, entry.id, 'time', e.target.value)}
-              placeholder="e.g., 2h 30m"
-              className="px-2 py-1 bg-white border-2 border-stone-200 rounded-lg focus:ring-2 focus:ring-rose-300 outline-none w-24"
-            />
-          ) : (
-            <span>{entry.time || 'Not set'}</span>
-          )}
-        </div>
-      </div>
-      <div className="flex gap-2">
-        {isEditing ? (
-          <>
-            <button
-              onClick={() => setEditingId(null)}
-              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-full transition-all"
-            >
-              <Save size={18} />
-            </button>
-            <button
-              onClick={() => {
-                setEditingId(null);
-                deleteEntry(hobby, entry.id);
-              }}
-              className="p-2 text-rose-600 hover:bg-rose-50 rounded-full transition-all"
-            >
-              <X size={18} />
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              onClick={() => setEditingId(entry.id)}
-              className="p-2 text-stone-600 hover:bg-stone-100 rounded-full transition-all"
-            >
-              <Edit2 size={18} />
-            </button>
-            <button
-              onClick={() => deleteEntry(hobby, entry.id)}
-              className="p-2 text-rose-600 hover:bg-rose-50 rounded-full transition-all"
-            >
-              <Trash2 size={18} />
-            </button>
-          </>
-        )}
-      </div>
+
+        <div class="tabs" id="tabs"></div>
+
+        <button class="add-btn" id="addBtn">
+            <span>+</span>
+            <span id="addBtnText">Add Entry</span>
+        </button>
+
+        <div class="entries" id="entries"></div>
     </div>
 
-    <div className="space-y-4">
-      {hobbyConfig.fields.map(field => (
-        <div key={field}>
-          <label className="block text-sm font-semibold text-stone-800 mb-2 capitalize">
-            {field.replace(/([A-Z])/g, ' $1').trim()}
-          </label>
-          {renderField(hobby, entry, field, isEditing)}
-        </div>
-      ))}
-    </div>
-  </div>
-);
-```
+    <script>
+        const hobbies = {
+            movies: { name: 'Movies', fields: ['title', 'rating', 'review'], icon: '🎬' },
+            music: { name: 'Music', fields: ['genre', 'artist', 'rating'], icon: '🎵' },
+            youtube: { name: 'YouTube', fields: ['videoType', 'creator', 'notes'], icon: '📺' },
+            languages: { name: 'Languages', fields: ['language', 'difficulty', 'notes'], icon: '🌍' },
+            baking: { name: 'Baking', fields: ['recipeName', 'rating', 'recipe'], icon: '🧁' },
+            cooking: { name: 'Cooking', fields: ['dishName', 'country', 'rating', 'recipe'], icon: '🍳' },
+            other: { name: 'Other Hobbies', fields: ['activityName', 'notes'], icon: '✨' }
+        };
 
-};
+        let activeTab = 'movies';
+        let entries = {};
+        let editingId = null;
 
-const currentEntries = entries[activeTab] || [];
+        // Load data
+        function loadData() {
+            const saved = localStorage.getItem('hobbyTrackerData');
+            if (saved) {
+                entries = JSON.parse(saved);
+            }
+        }
 
-return (
-<div className="min-h-screen bg-gradient-to-br from-seashell via-white to-stone-100 p-6">
-<style>{`.bg-seashell { background-color: #FFF5EE; }`}</style>
-<div className="max-w-4xl mx-auto">
-<div className="text-center mb-8">
-<h1 className=“text-4xl font-bold text-stone-800 mb-2” style={{fontFamily: ‘Georgia, serif’}}>
-My Hobby Journal
-</h1>
-<p className="text-stone-600">Track your passions, one moment at a time</p>
-</div>
+        // Save data
+        function saveData() {
+            localStorage.setItem('hobbyTrackerData', JSON.stringify(entries));
+        }
 
-```
-    {/* Tabs */}
-    <div className="bg-white rounded-2xl shadow-sm border-2 border-stone-200 mb-6 overflow-hidden">
-      <div className="flex overflow-x-auto">
-        {Object.entries(hobbies).map(([key, { name, icon }]) => (
-          <button
-            key={key}
-            onClick={() => setActiveTab(key)}
-            className={`px-6 py-4 font-medium whitespace-nowrap transition-all flex items-center gap-2 ${
-              activeTab === key
-                ? 'bg-gradient-to-r from-rose-100 to-amber-50 text-stone-800 border-b-4 border-rose-400'
-                : 'text-stone-600 hover:bg-seashell'
-            }`}
-          >
-            <span className="text-xl">{icon}</span>
-            {name}
-          </button>
-        ))}
-      </div>
-    </div>
+        // Initialize tabs
+        function initTabs() {
+            const tabsContainer = document.getElementById('tabs');
+            Object.entries(hobbies).forEach(([key, hobby]) => {
+                const tab = document.createElement('button');
+                tab.className = 'tab' + (key === activeTab ? ' active' : '');
+                tab.innerHTML = `<span class="tab-icon">${hobby.icon}</span><span>${hobby.name}</span>`;
+                tab.onclick = () => switchTab(key);
+                tabsContainer.appendChild(tab);
+            });
+        }
 
-    {/* Add Entry Button */}
-    <button
-      onClick={() => addEntry(activeTab)}
-      className="w-full bg-gradient-to-r from-rose-400 to-amber-400 text-white py-4 rounded-2xl font-semibold hover:from-rose-500 hover:to-amber-500 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 mb-6"
-    >
-      <Plus size={20} />
-      Add {hobbies[activeTab].name} Entry
-    </button>
+        // Switch tab
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab').forEach((t, i) => {
+                t.classList.toggle('active', Object.keys(hobbies)[i] === tab);
+            });
+            document.getElementById('addBtnText').textContent = `Add ${hobbies[tab].name} Entry`;
+            renderEntries();
+        }
 
-    {/* Entries */}
-    <div>
-      {currentEntries.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-2xl border-2 border-dashed border-stone-300">
-          <span className="text-6xl mb-4 block">{hobbies[activeTab].icon}</span>
-          <p className="text-stone-500 text-lg">No entries yet</p>
-          <p className="text-stone-400 text-sm mt-2">Start tracking your {hobbies[activeTab].name.toLowerCase()}!</p>
-        </div>
-      ) : (
-        <div>
-          {currentEntries.map(entry => (
-            <EntryCard key={entry.id} hobby={activeTab} entry={entry} />
-          ))}
-        </div>
-      )}
-    </div>
-  </div>
-</div>
-```
+        // Add entry
+        function addEntry() {
+            const newEntry = {
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                time: '',
+                ...Object.fromEntries(hobbies[activeTab].fields.map(f => [f, '']))
+            };
+            
+            if (!entries[activeTab]) entries[activeTab] = [];
+            entries[activeTab].unshift(newEntry);
+            editingId = newEntry.id;
+            saveData();
+            renderEntries();
+        }
 
-);
-};
+        // Update entry
+        function updateEntry(id, field, value) {
+            const entry = entries[activeTab].find(e => e.id === id);
+            if (entry) {
+                entry[field] = value;
+                saveData();
+            }
+        }
 
-export default HobbyTracker;
+        // Delete entry
+        function deleteEntry(id) {
+            entries[activeTab] = entries[activeTab].filter(e => e.id !== id);
+            saveData();
+            renderEntries();
+        }
+
+        // Render star rating
+        function renderStarRating(rating, id, field, isEditing) {
+            let html = '<div class="star-rating">';
+            for (let i = 1; i <= 5; i++) {
+                html += `<span class="star ${i <= rating ? 'filled' : 'empty'}" 
+                         ${isEditing ? `onclick="updateEntry(${id}, '${field}', ${i}); renderEntries();"` : ''}>
+                         ${i <= rating ? '★' : '☆'}
+                         </span>`;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        // Render field
+        function renderField(entry, field, isEditing) {
+            const value = entry[field] || '';
+            const fieldName = field.replace(/([A-Z])/g, ' $1').trim();
+            
+            if (field === 'rating' || field === 'difficulty') {
+                return renderStarRating(value, entry.id, field, isEditing);
+            }
+
+            if (field === 'review' || field === 'recipe' || field === 'notes') {
+                if (isEditing) {
+                    return `<textarea class="field-textarea" id="${field}-${entry.id}" 
+                            placeholder="Enter ${fieldName}...">${value}</textarea>`;
+                }
+                return `<div class="field-value">${value || '-'}</div>`;
+            }
+
+            if (isEditing) {
+                return `<input type="text" class="field-input" id="${field}-${entry.id}" 
+                        value="${value}" placeholder="Enter ${fieldName}...">`;
+            }
+            return `<div class="field-value">${value || '-'}</div>`;
+        }
+
+        // Save editing entry
+        function saveEntry(id) {
+            const entry = entries[activeTab].find(e => e.id === id);
+            if (entry) {
+                hobbies[activeTab].fields.forEach(field => {
+                    const el = document.getElementById(`${field}-${id}`);
+                    if (el) {
+                        entry[field] = el.value;
+                    }
+                });
+                const dateEl = document.getElementById(`date-${id}`);
+                const timeEl = document.getElementById(`time-${id}`);
+                if (dateEl) entry.date = dateEl.value;
+                if (timeEl) entry.time = timeEl.value;
+                editingId = null;
+                saveData();
+                renderEntries();
+            }
+        }
+
+        // Render entries
+        function renderEntries() {
+            const container = document.getElementById('entries');
+            const currentEntries = entries[activeTab] || [];
+
+            if (currentEntries.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">${hobbies[activeTab].icon}</div>
+                        <div class="empty-text">No entries yet</div>
+                        <div class="empty-subtext">Start tracking your ${hobbies[activeTab].name.toLowerCase()}!</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = currentEntries.map(entry => {
+                const isEditing = editingId === entry.id;
+                return `
+                    <div class="entry-card">
+                        <div class="entry-header">
+                            <div class="entry-meta">
+                                <div class="meta-item">
+                                    📅 ${isEditing ? 
+                                        `<input type="date" id="date-${entry.id}" value="${entry.date}" 
+                                         style="border:2px solid #e7e5e4; padding:4px 8px; border-radius:8px;">` :
+                                        entry.date}
+                                </div>
+                                <div class="meta-item">
+                                    🕐 ${isEditing ? 
+                                        `<input type="text" id="time-${entry.id}" value="${entry.time}" 
+                                         placeholder="e.g., 2h 30m" 
+                                         style="border:2px solid #e7e5e4; padding:4px 8px; border-radius:8px; width:100px;">` :
+                                        (entry.time || 'Not set')}
+                                </div>
+                            </div>
+                            <div class="entry-actions">
+                                ${isEditing ? `
+                                    <button class="icon-btn save" onclick="saveEntry(${entry.id})">✓</button>
+                                    <button class="icon-btn cancel" onclick="editingId=null; renderEntries();">✕</button>
+                                ` : `
+                                    <button class="icon-btn edit" onclick="editingId=${entry.id}; renderEntries();">✎</button>
+                                    <button class="icon-btn delete" onclick="if(confirm('Delete this entry?')) deleteEntry(${entry.id})">🗑</button>
+                                `}
+                            </div>
+                        </div>
+                        ${hobbies[activeTab].fields.map(field => `
+                            <div class="field">
+                                <label class="field-label">${field.replace(/([A-Z])/g, ' $1').trim()}</label>
+                                ${renderField(entry, field, isEditing)}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Initialize
+        document.getElementById('addBtn').onclick = addEntry;
+        loadData();
+        initTabs();
+        renderEntries();
+    </script>
+</body>
+</html>
